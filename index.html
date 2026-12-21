@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>AETERNA — Zamanın Ötesinde.</title>
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Cinzel; src: url(vendor/fonts/cinzel-latin-400-normal.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: 'Cormorant Garamond'; font-style: italic; src: url(vendor/fonts/cormorant-garamond-latin-400-italic.woff2) format('woff2'); font-display: block; }
+@font-face { font-family: Jost; src: url(vendor/fonts/jost-latin-ext-400-normal.woff2) format('woff2'); unicode-range: U+0100-0130, U+0132-024F; }
+@font-face { font-family: Jost; src: url(vendor/fonts/jost-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+2000-206F; }
+
+:root { --gold: #e2b877; --bone: #ece6db; --mute: #9b948a; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { display: grid; place-items: center; color: var(--bone); font: 400 13px/1.2 Jost, system-ui, sans-serif; }
+
+#stage { position: relative; width: min(100vw, 177.778vh); width: min(100vw, 177.778dvh); aspect-ratio: 16 / 9; overflow: hidden; background: #000; container-type: size; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1s; }
+.ready #view { opacity: 1; }
+
+/* Final yazısı */
+#brand { position: absolute; left: 6.5cqw; top: 50%; transform: translateY(-54%); visibility: hidden; pointer-events: none; white-space: nowrap; }
+#title { font: 400 4.5cqw/1 Cinzel, serif; color: #f1dcb8; letter-spacing: .2em; opacity: 0; }
+#rule { width: 7cqw; height: 1px; margin: 2cqw 0 1.7cqw; background: var(--gold); transform: scaleX(0); transform-origin: left; }
+#slogan { font: italic 400 2.25cqw/1.2 'Cormorant Garamond', serif; color: var(--bone); letter-spacing: .02em; opacity: 0; }
+
+/* Yükleme */
+#loader { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 18px; background: #000; transition: opacity .9s, visibility .9s; text-align: center; padding: 24px; }
+#loader b { font: 400 clamp(18px, 2.4cqw, 34px)/1 Cinzel, serif; letter-spacing: .3em; margin-right: -.3em; color: #f1dcb8; }
+#loaderText { color: var(--mute); font-size: 14px; max-width: 46ch; line-height: 1.5; }
+.ready #loader { opacity: 0; visibility: hidden; }
+#loader.error { opacity: 1; visibility: visible; }
+
+/* Kontroller */
+#ui { position: absolute; inset: auto 0 0; padding: 64px max(20px, 3cqw) max(14px, 2cqh); background: linear-gradient(transparent, rgb(0 0 0 / .72)); transition: opacity .5s; opacity: 0; }
+.ready #ui { opacity: 1; }
+.ready.idle #ui, .ready.clean #ui { opacity: 0; }
+.clean #ui { pointer-events: none; }
+.idle, .clean { cursor: none; }
+
+#track { position: relative; }
+#seek { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 24px; background: none; cursor: pointer; touch-action: none; }
+#seek::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(90deg, var(--gold) var(--fill, 0%), rgb(236 230 219 / .26) var(--fill, 0%)); }
+#seek::-moz-range-track { height: 2px; background: linear-gradient(90deg, var(--gold) var(--fill, 0%), rgb(236 230 219 / .26) var(--fill, 0%)); }
+#seek::-webkit-slider-thumb { -webkit-appearance: none; width: 3px; height: 18px; margin-top: -8px; background: #fbe6c2; border: 0; border-radius: 1px; }
+#seek::-moz-range-thumb { width: 3px; height: 18px; background: #fbe6c2; border: 0; border-radius: 1px; }
+
+#marks { position: relative; height: 24px; }
+#marks button { position: absolute; top: 0; padding: 4px 8px 4px 0; color: var(--mute); font-size: 13px; }
+#marks button.on { color: var(--gold); }
+
+#bar { display: flex; align-items: center; gap: 4px; margin: 8px 0 0 -10px; }
+button { appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: color .2s; }
+button:hover { color: #fff; }
+button:focus-visible, #seek:focus-visible { outline: 1px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+#bar button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0 10px; white-space: nowrap; }
+#bar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+#play .pause, #play.playing .go { display: none; }
+#play.playing .pause { display: block; }
+#slow.on, #full.on { color: var(--gold); }
+#clock { margin: 0 auto 0 12px; color: var(--mute); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#clock b { font-weight: 400; color: var(--bone); }
+#chapter { display: none; }
+
+#hint { position: absolute; left: 50%; bottom: 5cqh; transform: translateX(-50%); color: var(--mute); font-size: 14px; opacity: 0; transition: opacity .5s; pointer-events: none; text-align: center; }
+#hint.show { opacity: 1; }
+
+@container (max-width: 700px) {
+  #ui { padding-top: 24px; }
+  #marks { display: none; }
+  #chapter { display: inline; margin-left: 8px; color: var(--gold); }
+  #bar { margin-top: 0; }
+  #bar .label { display: none; }
+}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<main id="stage">
+  <canvas id="view" aria-label="AETERNA mekanik kol saati, gerçek zamanlı 3D reklam filmi"></canvas>
+
+  <div id="brand">
+    <div id="title">AETERNA</div>
+    <div id="rule"></div>
+    <div id="slogan">Zamanın Ötesinde.</div>
+  </div>
+
+  <div id="hint">Arayüzü geri getirmek için H tuşuna basın veya ekrana dokunun</div>
+
+  <div id="ui">
+    <div id="track">
+      <input id="seek" type="range" min="0" max="20" step="0.001" value="0" aria-label="Zaman çizelgesi">
+      <div id="marks"></div>
+    </div>
+    <div id="bar">
+      <button id="play" aria-label="Oynat"><svg class="go" viewBox="0 0 20 20"><path d="M6 3.5v13l10.5-6.5z"/></svg><svg class="pause" viewBox="0 0 20 20"><path d="M7 4v12M13 4v12"/></svg></button>
+      <button id="restart" aria-label="Baştan oynat" title="Baştan oynat (R)"><svg viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 0 2-4.5L4 7.3M4 3.5v3.8h3.8"/></svg></button>
+      <span id="clock"><b id="time">00.0</b> / 20 sn<span id="chapter"></span></span>
+      <button id="slow" aria-pressed="false" aria-label="Ağır çekim" title="Ağır çekim, ¼ hız (S)"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5"/><path d="M10 6v4l2.6 1.8"/></svg><span class="label">Ağır çekim</span></button>
+      <button id="hide" aria-label="Arayüzü gizle" title="Arayüzü gizle (H)"><svg viewBox="0 0 20 20"><path d="M2.5 10S5.300 5 10 5s7.500 5 7.500 5-2.800 5-7.500 5-7.500-5-7.500-5zM4 16.500 16 3.500"/></svg><span class="label">Arayüzü gizle</span></button>
+      <button id="full" aria-label="Tam ekran" title="Tam ekran (F)"><svg viewBox="0 0 20 20"><path d="M3.500 7.500v-4h4M12.500 3.500h4v4M16.500 12.500v4h-4M7.500 16.500h-4v-4"/></svg><span class="label">Tam ekran</span></button>
+    </div>
+  </div>
+
+  <div id="loader" role="status"><b>AETERNA</b><span id="loaderText">Mekanizma kuruluyor…</span></div>
+</main>
+<script>
+  if (location.protocol === 'file:') document.getElementById('loaderText').textContent = 'Film yerel bir sunucu üzerinden açılmalı. Bu klasörde “python3 -m http.server 8080” çalıştırıp http://localhost:8080 adresine gidin.';
+</script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
